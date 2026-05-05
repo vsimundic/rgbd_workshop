@@ -1,13 +1,36 @@
-# ROS 2 Humble RGB-D Workshop (Docker)
+# ROS 2 Humble RGB-D Workshop
 
-This repository provides a ready-to-use Docker environment for a workshop where students use ROS 2 Humble and Gazebo with a simulated robot that has an RGB-D camera.
+This repository contains a ROS 2 Humble workshop setup built around a simulated differential-drive robot with an RGB-D camera in Gazebo.
 
-## Structure
+The workspace includes:
 
-- `docker/`: Docker image and entrypoint.
-- `rgbd_ws/`: ROS 2 workspace.
+- a Gazebo simulation with the robot and randomly placed colored objects
+- Docker scripts for a preconfigured workshop environment
+- a regular ROS 2 workspace that can also be built and run directly on the host machine
 
-## 1. Build the Docker image
+## Get the Repository
+
+Clone the repository and enter the project directory:
+
+```bash
+git clone https://github.com/vsimundic/rgbd_workshop.git
+cd rgbd_workshop
+```
+
+## Repository Structure
+
+- `docker/`: Docker image, entrypoint, and helper scripts
+- `rgbd_ws/`: ROS 2 workspace
+
+## Simulation Environment
+
+The simulation shows a mobile robot equipped with an RGB-D camera mounted at the front. The robot can be driven with keyboard teleoperation and publishes synchronized color, depth, and point cloud data.
+
+The world also spawns several simple colored objects around the robot, which can be used in perception exercises such as image inspection, depth analysis, and object detection.
+
+## Option 1: Run with Docker
+
+### 1. Build the Docker image
 
 From the repository root:
 
@@ -15,30 +38,17 @@ From the repository root:
 docker build -t ros2-humble-rgbd -f docker/Dockerfile docker
 ```
 
-## 2. Run the container (with GUI support)
+### 2. Start the container
 
 On Linux with X11:
-
-```bash
-xhost +local:docker
-
-docker run -it --rm \
-  --net=host \
-  -e DISPLAY=$DISPLAY \
-  -e QT_X11_NO_MITSHM=1 \
-  -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
-  -v $(pwd)/rgbd_ws:/workspaces/rgbd_ws \
-  --name ros2_humble_rgbd \
-  ros2-humble-rgbd
-```
-
-Or use the helper script:
 
 ```bash
 bash docker/run_container.sh
 ```
 
-## 3. Build and launch simulation inside container
+### 3. Build the workspace and launch the simulator
+
+Inside the container:
 
 ```bash
 cd /workspaces/rgbd_ws
@@ -49,15 +59,9 @@ source install/setup.bash
 ros2 launch rgbd_bot_description sim.launch.py
 ```
 
-## 4. Drive the robot from the keyboard
+### 4. Drive the robot from a second shell
 
-Open a second shell in the same container:
-
-```bash
-docker exec -it ros2_humble_rgbd bash
-```
-
-Or use:
+Open another shell in the running container:
 
 ```bash
 bash docker/enter_container.sh
@@ -71,25 +75,77 @@ source /workspaces/rgbd_ws/install/setup.bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/cmd_vel
 ```
 
-Use the standard `teleop_twist_keyboard` keys (`i`, `j`, `l`, `,`, `u`, `o`, `m`, `.`) to drive the robot.
+Use the standard `teleop_twist_keyboard` keys to move the robot.
 
-## 5. Check camera topics
+## Option 2: Run directly on the host machine
 
-In another shell in the same container:
+These steps assume ROS 2 Humble is already installed and available.
+
+### 1. Install workspace dependencies
+
+From the repository root:
 
 ```bash
 source /opt/ros/humble/setup.bash
-source /workspaces/rgbd_ws/install/setup.bash
-ros2 topic list | grep -E "image|points|camera_info"
+cd rgbd_ws
+rosdep update
+rosdep install --from-paths src --ignore-src -r -y
 ```
 
-Expected topics include:
+### 2. Build the workspace
 
-- `/rgbd_camera/color/image_raw`
-- `/rgbd_camera/depth/image_raw`
-- `/rgbd_camera/depth/points`
+```bash
+source /opt/ros/humble/setup.bash
+cd rgbd_ws
+colcon build --symlink-install
+source install/setup.bash
+```
 
-## Notes for the workshop
+### 3. Launch the simulation
 
-- Students can use their VM while you run this setup on your host PC.
-- If your host uses Wayland, use XWayland compatibility or adapt the container GUI forwarding.
+```bash
+source /opt/ros/humble/setup.bash
+cd rgbd_ws
+source install/setup.bash
+ros2 launch rgbd_bot_description sim.launch.py
+```
+
+### 4. Drive the robot from a second terminal
+
+```bash
+source /opt/ros/humble/setup.bash
+cd rgbd_ws
+source install/setup.bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/cmd_vel
+```
+
+If you change the robot model, launch files, or Gazebo-related package files, rebuild before relaunching:
+
+```bash
+source /opt/ros/humble/setup.bash
+cd rgbd_ws
+colcon build --symlink-install
+source install/setup.bash
+```
+
+## Useful Topics
+
+After launching the simulation, the most relevant topics are:
+
+- `/camera/color/image_raw`
+- `/camera/color/camera_info`
+- `/camera/depth/image_raw`
+- `/camera/depth/camera_info`
+- `/camera/depth/points`
+- `/cmd_vel`
+- `/odom`
+
+Quick check:
+
+```bash
+ros2 topic list | grep -E "camera|points|cmd_vel|odom"
+```
+
+## Package
+
+The main workshop package is `rgbd_bot_description`. It contains the robot description, launch files, Gazebo world, RViz configuration, and Python nodes used during the workshop.
