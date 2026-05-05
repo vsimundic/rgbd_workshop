@@ -81,7 +81,31 @@ Use the standard `teleop_twist_keyboard` keys to move the robot.
 
 These steps assume ROS 2 Humble is already installed and available.
 
-### 1. Install workspace dependencies
+### 1. Install required apt packages
+
+Install the host-side tools and ROS packages used by this workspace:
+
+```bash
+sudo apt update
+sudo apt install -y \
+	python3-colcon-common-extensions \
+	python3-rosdep \
+	ros-humble-gazebo-ros \
+	ros-humble-cv-bridge \
+	ros-humble-robot-state-publisher \
+	ros-humble-teleop-twist-keyboard \
+	ros-humble-xacro \
+	ros-humble-rclpy \
+	ros-humble-sensor-msgs
+```
+
+Initialize `rosdep` once if needed:
+
+```bash
+sudo rosdep init
+```
+
+### 2. Install workspace dependencies with rosdep
 
 From the repository root:
 
@@ -92,7 +116,7 @@ rosdep update
 rosdep install --from-paths src --ignore-src -r -y
 ```
 
-### 2. Build the workspace
+### 3. Build the workspace
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -101,7 +125,7 @@ colcon build --symlink-install
 source install/setup.bash
 ```
 
-### 3. Launch the simulation
+### 4. Launch the simulation
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -110,7 +134,7 @@ source install/setup.bash
 ros2 launch rgbd_bot_description sim.launch.py
 ```
 
-### 4. Drive the robot from a second terminal
+### 5. Drive the robot from a second terminal
 
 ```bash
 source /opt/ros/humble/setup.bash
